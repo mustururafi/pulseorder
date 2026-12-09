@@ -22,8 +22,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: pulseorder-api
-          image: ghcr.io/replace-me/pulseorder:sha-initial
-          imagePullPolicy: IfNotPresent
+          image: pulseorder:phase3-init
+          imagePullPolicy: Never
           ports:
             - containerPort: 8080
               name: http
