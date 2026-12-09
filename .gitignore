@@ -1,0 +1,4 @@
+.env.phase2
+__pycache__/
+*.retry
+*.vault_pass

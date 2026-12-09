@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pulseorder
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pulseorder-api-sa
+  namespace: pulseorder
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pulseorder-api-reader
+  namespace: pulseorder
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pulseorder-api-reader-binding
+  namespace: pulseorder
+subjects:
+  - kind: ServiceAccount
+    name: pulseorder-api-sa
+    namespace: pulseorder
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pulseorder-api-reader
+  apiGroup: rbac.authorization.k8s.io
