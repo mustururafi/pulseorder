@@ -23,7 +23,7 @@ spec:
       containers:
         - name: pulseorder-api
           image: ghcr.io/mustururafi/pulseorder:sha-a0c7dc8
-          imagePullPolicy: Never
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
               name: http
