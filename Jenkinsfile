@@ -39,16 +39,19 @@ pipeline {
 
     stage('Update GitOps Manifest Tag') {
       steps {
-        sh """
-          sed -i "s|image: .*pulseorder:.*|image: ${env.IMAGE_TAG}|g" "${env.MANIFEST_FILE}"
-          if ! git diff --quiet "${env.MANIFEST_FILE}"; then
-            git config user.name "jenkins-ci"
-            git config user.email "jenkins-ci@users.noreply.github.com"
-            git add "${env.MANIFEST_FILE}"
-            git commit -m "ci: update pulseorder image to ${env.IMAGE_TAG}"
-            git push origin HEAD:main
-          fi
-        """
+        withCredentials([usernamePassword(credentialsId: 'ghcr-creds', usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN')]) {
+          sh """
+            set -e
+            sed -i "s|image: .*pulseorder:.*|image: ${env.IMAGE_TAG}|g" "${env.MANIFEST_FILE}"
+            if ! git diff --quiet "${env.MANIFEST_FILE}"; then
+              git config user.name "jenkins-ci"
+              git config user.email "jenkins-ci@users.noreply.github.com"
+              git add "${env.MANIFEST_FILE}"
+              git commit -m "ci: update pulseorder image to ${env.IMAGE_TAG}"
+              git push "https://\\$GHCR_USER:\\$GHCR_TOKEN@github.com/mustururafi/pulseorder.git" HEAD:main
+            fi
+          """
+        }
       }
     }
   }
