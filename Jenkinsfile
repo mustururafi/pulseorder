@@ -48,7 +48,7 @@ pipeline {
               git config user.email "jenkins-ci@users.noreply.github.com"
               git add "${env.MANIFEST_FILE}"
               git commit -m "ci: update pulseorder image to ${env.IMAGE_TAG}"
-              git push "https://\\$GHCR_USER:\\$GHCR_TOKEN@github.com/mustururafi/pulseorder.git" HEAD:main
+              git push "https://\$GHCR_USER:\$GHCR_TOKEN@github.com/mustururafi/pulseorder.git" HEAD:main
             fi
           """
         }
