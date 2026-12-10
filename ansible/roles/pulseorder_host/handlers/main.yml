@@ -1,0 +1,3 @@
+- name: Record PulseOrder env update
+  ansible.builtin.debug:
+    msg: "Updated {{ pulseorder_env_file }} with Vault-backed configuration."

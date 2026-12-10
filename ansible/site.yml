@@ -1,0 +1,5 @@
+- name: Configure PulseOrder host baseline (Phase 2)
+  hosts: local_host
+  gather_facts: false
+  roles:
+    - pulseorder_host

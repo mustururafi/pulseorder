@@ -1,0 +1,17 @@
+- name: Ensure PulseOrder runtime directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ pulseorder_home }}"
+    - "{{ pulseorder_home }}/app"
+    - "{{ pulseorder_home }}/db"
+    - "{{ pulseorder_home }}/scripts"
+
+- name: Render Phase 2 environment file from Vault-backed variables
+  ansible.builtin.template:
+    src: pulseorder.env.j2
+    dest: "{{ pulseorder_env_file }}"
+    mode: "0600"
+  notify: Record PulseOrder env update

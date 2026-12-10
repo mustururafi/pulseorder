@@ -1,0 +1,5 @@
+pulseorder_home: /home/rafi/pulseorder
+pulseorder_env_file: /home/rafi/pulseorder/.env.phase2
+pulseorder_app_port: 8080
+pulseorder_floci_endpoint: http://127.0.0.1:4566
+pulseorder_floci_queue: pulseorder-orders-dev
