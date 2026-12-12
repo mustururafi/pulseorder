@@ -14,6 +14,7 @@ spec:
         app: pulseorder-api
     spec:
       serviceAccountName: pulseorder-api-sa
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -29,6 +30,7 @@ spec:
               name: http
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
           resources:
