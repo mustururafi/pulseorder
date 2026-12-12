@@ -52,12 +52,19 @@ spec:
               port: 8080
             periodSeconds: 5
             failureThreshold: 3
+          volumeMounts:
+            - name: pulseorder-data
+              mountPath: /data
           livenessProbe:
             httpGet:
               path: /health
               port: 8080
             periodSeconds: 10
             failureThreshold: 3
+      volumes:
+        - name: pulseorder-data
+          persistentVolumeClaim:
+            claimName: pulseorder-data-pvc
 ---
 apiVersion: v1
 kind: Service
@@ -97,3 +104,15 @@ spec:
           port: 5432
         - protocol: TCP
           port: 4566
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pulseorder-data-pvc
+  namespace: pulseorder
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

@@ -20,6 +20,53 @@ METRICS = {
 }
 
 
+STATE_DIR = os.environ.get("PULSEORDER_DATA_DIR", "/data" if os.path.isdir("/data") else "/tmp")
+STATE_FILE = os.path.join(STATE_DIR, "pulseorder-state.json")
+
+
+def _load_state():
+    if not os.path.exists(STATE_FILE):
+        return
+    try:
+        with open(STATE_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return
+    ORDERS.clear()
+    ORDERS.update(data.get("orders", {}))
+    IDEMPOTENCY_RECORDS.clear()
+    IDEMPOTENCY_RECORDS.update(data.get("idempotency_records", {}))
+    OUTBOX_EVENTS.clear()
+    OUTBOX_EVENTS.extend(data.get("outbox_events", []))
+    PROCESSED_EVENT_IDS.clear()
+    PROCESSED_EVENT_IDS.update(data.get("processed_event_ids", []))
+    for k in ("orders_created_total", "orders_idempotent_replays_total", "outbox_events_published_total"):
+        if k in data.get("metrics", {}):
+            METRICS[k] = data["metrics"][k]
+
+
+def _save_state():
+    os.makedirs(STATE_DIR, exist_ok=True)
+    tmp_path = f"{STATE_FILE}.tmp.{os.getpid()}"
+    payload = {
+        "orders": ORDERS,
+        "idempotency_records": IDEMPOTENCY_RECORDS,
+        "outbox_events": OUTBOX_EVENTS,
+        "processed_event_ids": sorted(PROCESSED_EVENT_IDS),
+        "metrics": {
+            "orders_created_total": METRICS["orders_created_total"],
+            "orders_idempotent_replays_total": METRICS["orders_idempotent_replays_total"],
+            "outbox_events_published_total": METRICS["outbox_events_published_total"],
+        },
+    }
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f)
+    os.replace(tmp_path, STATE_FILE)
+
+
+_load_state()
+
+
 def render_prometheus_metrics():
     pending_count = sum(1 for evt in OUTBOX_EVENTS if evt["status"] == "PENDING")
     METRICS["outbox_events_pending"] = pending_count
@@ -110,6 +157,7 @@ class PulseOrderHandler(BaseHTTPRequestHandler):
                     self._send_json(409, {"error": "idempotency_key_payload_mismatch"})
                     return
                 METRICS["orders_idempotent_replays_total"] += 1
+                _save_state()
                 self._send_json(200, {"idempotent_replay": True, "order": ORDERS[existing["order_id"]]})
                 return
 
@@ -135,6 +183,7 @@ class PulseOrderHandler(BaseHTTPRequestHandler):
             ORDERS[order_id] = order
             OUTBOX_EVENTS.append(outbox_event)
             METRICS["orders_created_total"] += 1
+            _save_state()
             self._send_json(201, {"idempotent_replay": False, "order": order, "outbox_event": outbox_event})
             return
 
@@ -149,6 +198,7 @@ class PulseOrderHandler(BaseHTTPRequestHandler):
                     evt["status"] = "PUBLISHED"
                     METRICS["outbox_events_published_total"] += 1
                     dispatched.append(evt["event_id"])
+            _save_state()
             self._send_json(200, {"dispatched_event_ids": dispatched, "processed_count": len(PROCESSED_EVENT_IDS)})
             return
 
