@@ -1,14 +1,63 @@
-# PulseOrder — Cloud-Native Order Processing & Outbox Service
+# PulseOrder
 
-PulseOrder is an order-processing microservice built on Python (`ThreadingHTTPServer`) and operationalized end-to-end with **Jenkins**, **GitHub Container Registry (GHCR)**, **Argo CD**, **Kubernetes**, **NetworkPolicy**, a **1Gi ReadWriteOnce PersistentVolumeClaim**, and **Prometheus / Grafana** via `kube-prometheus-stack`.
+> **Production-Grade Cloud-Native Order Processing Microservice** — End-to-end automated CI/CD, declarative GitOps reconciliation, hardened Kubernetes runtime security, restart-durable storage, and Prometheus/Grafana observability.
 
-## Key Capabilities & Operational Guarantees
+`CI/CD: Jenkins` · `GitOps: Argo CD` · `Orchestration: Kubernetes` · `Observability: Prometheus & Grafana` · `Status: Phase 4 Complete`
 
-* **Idempotent Order Creation & Outbox Dispatch:** Supports `Idempotency-Key` request hashing (`201` on new orders, `200` with `idempotent_replay: true` on identical replays, and `409` on payload mismatch) alongside transactional outbox event recording and dispatch simulation (`/outbox/dispatch-sim`).
-* **Automated CI & GitOps Delivery:** Jenkins builds `ghcr.io/mustururafi/pulseorder:sha-<short-sha>`, pushes to GHCR, updates `k8s/base/deployment-service-netpol.yaml` on `main`, and Argo CD reconciles the `pulseorder` application (`Synced` and `Healthy`).
-* **Hardened Runtime & Network Isolation:** Runs as non-root (`UID 10001`) with `readOnlyRootFilesystem: true`, `automountServiceAccountToken: false`, `/health` liveness/readiness probes, and `NetworkPolicy/pulseorder-api-default-isolation`.
-* **Durable State Across Pod Restarts:** Atomically persists orders, idempotency records, outbox events, processed event IDs, and counters to `/data/pulseorder-state.json` on `pulseorder-data-pvc` (`1Gi`, `ReadWriteOnce`).
-* **Prometheus & Grafana Observability:** Exposes `/metrics` on TCP `8080`, scraped via `Service/pulseorder-api` (`app: pulseorder-api`) and `ServiceMonitor/pulseorder-api` (`release: monitoring`), with Grafana available for visualization.
+---
+
+## Project Overview
+
+**PulseOrder** is an idempotent order-processing and outbox microservice built on Python (`ThreadingHTTPServer`) and delivered end-to-end through modern DevOps practices. Every change pushed to GitHub triggers an automated Jenkins pipeline that builds an immutable `sha-<short-sha>` image, publishes to GitHub Container Registry (GHCR), updates Kubernetes manifests on `main`, and lets Argo CD reconcile the `pulseorder` namespace into a `Synced` and `Healthy` state.
+
+Rather than stopping at a basic container deployment, PulseOrder enforces non-root container execution, a read-only root filesystem, disabled service account token mounts, `NetworkPolicy` isolation, atomic state persistence on a `1Gi` `ReadWriteOnce` `PersistentVolumeClaim` (`/data/pulseorder-state.json`), and metric scraping via a Kubernetes `ServiceMonitor` into Prometheus and Grafana.
+
+---
+
+## Technology Stack
+
+| Layer | Technologies & Tools |
+| :--- | :--- |
+| **Application & Runtime** | Python 3.12 (`ThreadingHTTPServer`), Docker (`python:3.12-slim`), REST API (`/health`, `/orders`, `/outbox/dispatch-sim`, `/metrics`) |
+| **CI/CD & Registry** | Jenkins (`Jenkinsfile`), GitHub, GitHub Container Registry (`ghcr.io/mustururafi/pulseorder`) |
+| **GitOps & Orchestration** | Argo CD, Kubernetes (`Deployment`, `Service`, `PersistentVolumeClaim`, `NetworkPolicy`, liveness/readiness probes) |
+| **Security & Hardening** | Non-root user (`UID 10001`), `readOnlyRootFilesystem: true`, `automountServiceAccountToken: false`, `NetworkPolicy` isolation |
+| **Storage & Observability** | `1Gi` `ReadWriteOnce` `PersistentVolumeClaim` (`pulseorder-data-pvc`), `kube-prometheus-stack`, `ServiceMonitor`, Prometheus, Grafana |
+| **Infrastructure Baseline** | Ansible (`ansible/site.yml`, `pulseorder_host` role), PostgreSQL reference schema (`db/init.sql`) |
+
+---
+
+## Architecture
+
+PulseOrder connects source control, container build automation, declarative GitOps convergence, hardened Kubernetes execution, durable storage, and metrics scraping across a clean end-to-end delivery and runtime pipeline:
+
+```mermaid
+flowchart LR
+    Dev["Developer"] --> GitHub["GitHub\n(main)"]
+    GitHub --> Jenkins["Jenkins\n(Build sha- tag)"]
+    Jenkins --> GHCR["GHCR\n(Container Registry)"]
+    Jenkins -->|"Update manifest on main"| GitHub
+    GitHub --> ArgoCD["ArgoCD\n(pulseorder App)"]
+    ArgoCD --> K8s["Kubernetes\n(pulseorder ns)"]
+    K8s --> API["PulseOrder API\n(:8080 + /data PVC)"]
+    API --> Prom["Prometheus\n(ServiceMonitor scrape)"]
+    Prom --> Grafana["Grafana\n(Dashboards & Explore)"]
+```
+
+---
+
+## Features
+
+* **CI/CD with Jenkins:** Builds immutable `ghcr.io/mustururafi/pulseorder:sha-<short-sha>` container images on code changes, pushes artifacts to GHCR, and updates `k8s/base/deployment-service-netpol.yaml` on `main`.
+* **GitOps with ArgoCD:** Tracks `k8s/base/` in Git and continuously reconciles the `pulseorder` application to `Synced` and `Healthy` status without manual `kubectl apply` drift.
+* **Kubernetes Deployment:** Runs `pulseorder-api` with `ClusterIP` service routing (`TCP 8080`) and `/health` liveness and readiness probes for reliable rollouts and traffic readiness.
+* **Security Hardening:** Enforces non-root execution (`UID 10001`), `readOnlyRootFilesystem: true`, `automountServiceAccountToken: false`, and `NetworkPolicy/pulseorder-api-default-isolation` traffic restrictions.
+* **Persistent Storage:** Mounts `pulseorder-data-pvc` (`1Gi`, `ReadWriteOnce`) at `/data` and atomically writes `/data/pulseorder-state.json` via temporary file replacement (`os.replace`) so orders, idempotency keys, outbox events, and counters survive pod restarts.
+* **Prometheus Monitoring:** Exposes application counters at `/metrics` and integrates with `kube-prometheus-stack` via `ServiceMonitor/pulseorder-api` and `Service/pulseorder-api` (`app: pulseorder-api`).
+* **Grafana Observability:** Connects to Prometheus so scraped order and outbox series can be explored and visualized across dashboards.
+* **Rollback Testing:** Validates deterministic rollbacks through Git history and Argo CD revision reconciliation alongside pod-restart recovery checks.
+
+---
 
 ## Repository Layout
 
