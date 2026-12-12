@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: pulseorder-api
-          image: ghcr.io/mustururafi/pulseorder:sha-577c6ae
+          image: ghcr.io/mustururafi/pulseorder:sha-e76ffb2
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
