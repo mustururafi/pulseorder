@@ -116,3 +116,19 @@ spec:
   resources:
     requests:
       storage: 1Gi
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: pulseorder-api
+  namespace: pulseorder
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: pulseorder-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
