@@ -33,15 +33,15 @@ PulseOrder connects source control, container build automation, declarative GitO
 
 ```mermaid
 flowchart LR
-    Dev["Developer"] --> GitHub["GitHub\n(main)"]
-    GitHub --> Jenkins["Jenkins\n(Build sha- tag)"]
-    Jenkins --> GHCR["GHCR\n(Container Registry)"]
+    Dev["Developer"] --> GitHub["GitHub (main)"]
+    GitHub --> Jenkins["Jenkins CI (sha-<short-sha>)"]
+    Jenkins --> GHCR["GHCR Container Registry"]
     Jenkins -->|"Update manifest on main"| GitHub
-    GitHub --> ArgoCD["ArgoCD\n(pulseorder App)"]
-    ArgoCD --> K8s["Kubernetes\n(pulseorder ns)"]
-    K8s --> API["PulseOrder API\n(:8080 + /data PVC)"]
-    API --> Prom["Prometheus\n(ServiceMonitor scrape)"]
-    Prom --> Grafana["Grafana\n(Dashboards & Explore)"]
+    GitHub --> ArgoCD["Argo CD (pulseorder App)"]
+    ArgoCD --> K8s["Kubernetes (pulseorder ns)"]
+    K8s --> API["PulseOrder API (:8080 + /data PVC)"]
+    API --> Prom["Prometheus (ServiceMonitor)"]
+    Prom --> Grafana["Grafana Dashboards"]
 ```
 
 ---
