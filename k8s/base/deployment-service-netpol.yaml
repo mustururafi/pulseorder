@@ -71,6 +71,8 @@ kind: Service
 metadata:
   name: pulseorder-api
   namespace: pulseorder
+  labels:
+    app: pulseorder-api
 spec:
   selector:
     app: pulseorder-api
